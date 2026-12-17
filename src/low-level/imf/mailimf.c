@@ -1197,6 +1197,10 @@ static int mailimf_fws_atom_for_word_parse(const char * message, size_t length,
   end = cur_token;
   
   r = mailmime_encoded_word_parse(message, length, &cur_token, &word, &has_fwd, &missing_closing_quote);
+  /* An encoding other than B or Q: read the word as an atom (RFC 2047, 2) instead of failing the header */
+  if (r == MAILIMF_ERROR_INVAL) {
+    return mailimf_fws_atom_parse(message, length, indx, result);
+  }
   if ((r != MAILIMF_NO_ERROR) && (r != MAILIMF_ERROR_PARSE)) {
     res = r;
     goto err;
