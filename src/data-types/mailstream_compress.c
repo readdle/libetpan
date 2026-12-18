@@ -41,6 +41,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #if HAVE_ZLIB
 #include <zlib.h>
 #endif
@@ -74,6 +75,8 @@ typedef struct mailstream_compress_data {
   z_stream *decompress_stream;
   unsigned char input_buf[CHUNK_SIZE];
   unsigned char output_buf[CHUNK_SIZE];
+  /* see mailstream_low_compress_feed() */
+  unsigned char * early_input;
 } compress_data;
 #endif
 
@@ -154,6 +157,27 @@ mailstream_low * mailstream_low_compress_open(mailstream_low * ms)
   return NULL;
 #else
   return NULL;
+#endif
+}
+
+int mailstream_low_compress_feed(mailstream_low * s, const void * buf, size_t count)
+{
+#if HAVE_ZLIB
+  compress_data * data = s->data;
+
+  if (count == 0)
+    return 0;
+
+  data->early_input = malloc(count);
+  if (data->early_input == NULL)
+    return -1;
+  memcpy(data->early_input, buf, count);
+  data->decompress_stream->next_in = data->early_input;
+  data->decompress_stream->avail_in = (uInt) count;
+
+  return 0;
+#else
+  return -1;
 #endif
 }
 
@@ -288,6 +312,7 @@ static void mailstream_low_compress_free(mailstream_low * s)
     inflateEnd(data->decompress_stream);
     free(data->decompress_stream);
   }
+  free(data->early_input);
   free(data);
   free(s);
 #endif

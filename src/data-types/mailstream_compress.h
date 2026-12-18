@@ -50,6 +50,12 @@ struct mailstream_compress_context;
 LIBETPAN_EXPORT
 mailstream_low * mailstream_low_compress_open(mailstream_low * ms);
 
+/*
+  Gives the decompressor the compressed bytes that were read from ms before the
+  compressed stream was opened. Call it once, before the first read.
+*/
+int mailstream_low_compress_feed(mailstream_low * s, const void * buf, size_t count);
+
 LIBETPAN_EXPORT
 int mailstream_low_compress_wait_idle(mailstream_low * low,
                                       struct mailstream_cancel * idle,

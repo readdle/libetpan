@@ -104,7 +104,20 @@ int mailimap_compress(mailimap * session)
   }
   mailstream_low_set_timeout(compressed_stream, session->imap_timeout);
   mailstream_set_low(session->imap_stream, compressed_stream);
-  
+
+  /*
+    The server compresses everything it sends after the OK. The read that brought
+    the OK may have brought the first of these bytes too: left in the read buffer,
+    they would be parsed as text in front of the next reply.
+  */
+  r = mailstream_low_compress_feed(compressed_stream, session->imap_stream->read_buffer,
+                                   session->imap_stream->read_buffer_len);
+  if (r == -1) {
+    res = MAILIMAP_ERROR_STREAM;
+    goto err;
+  }
+  session->imap_stream->read_buffer_len = 0;
+
   return MAILIMAP_NO_ERROR;
   
 err:

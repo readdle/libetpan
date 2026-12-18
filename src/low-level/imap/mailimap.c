@@ -2553,8 +2553,10 @@ int mailimap_parse_response(mailimap * session,
     snprintf(tag_str, 15, "%i", session->imap_tag);
     
   if (strcmp(response->rsp_resp_done->rsp_data.rsp_tagged->rsp_tag, tag_str) != 0) {
+    /* Replies and commands are out of step, and every next command would read the
+       reply to the previous one: the connection can't be used any more. */
     mailimap_response_free(response);
-    return MAILIMAP_ERROR_PROTOCOL;
+    return MAILIMAP_ERROR_STREAM;
   }
   
   if (response->rsp_resp_done->rsp_data.rsp_tagged->rsp_cond_state->rsp_type ==
